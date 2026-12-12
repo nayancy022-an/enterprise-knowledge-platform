@@ -1,10 +1,54 @@
 
+import re
+
 from app.services.search_service import search_similar_chunks
 from app.services.llm_service import generate_response
 
 
 # Initial relevance threshold
 SIMILARITY_THRESHOLD = 0.60
+
+def validate_citations(answer: str, sources: list):
+    """
+    Validate generated answer citations and return only cited sources.
+    """
+
+    fallback_message = (
+        "I could not find this information in the uploaded documents."
+    )
+
+    # Extract citation labels
+    cited_labels = re.findall(
+        r"\[(Source \d+)\]",
+        answer
+    )
+
+    available_labels = {
+        source["source"] for source in sources
+    }
+
+    unique_cited_labels = set(cited_labels)
+
+    # Reject missing or invalid citations
+    if (
+        not unique_cited_labels
+        or not unique_cited_labels.issubset(available_labels)
+    ):
+        return {
+            "answer": fallback_message,
+            "sources": []
+        }
+
+    # Return only cited sources
+    cited_sources = [
+        source for source in sources
+        if source["source"] in unique_cited_labels
+    ]
+
+    return {
+        "answer": answer,
+        "sources": cited_sources
+    }
 
 
 async def generate_rag_answer(
@@ -130,15 +174,22 @@ Answer:
     # Step 7: Generate answer using local LLM
     answer = await generate_response(prompt)
 
-    # Step 8: Handle fallback response
-    if answer.strip() == fallback_message:
-        return {
-            "answer": fallback_message,
-            "sources": []
-        }
+    # Step 8: Validate citations and filter sources
+    result = validate_citations(answer, sources)
 
-    # Step 9: Return answer and relevant source references
-    return {
-        "answer": answer,
-        "sources": sources
-    }
+    print("\n--- CITATION VALIDATION ---")
+
+    if not result["sources"]:
+        print("Citation validation failed.")
+    else:
+        print(f"Cited sources: {len(result['sources'])}")
+        print(
+            f"Unused sources: "
+            f"{len(sources) - len(result['sources'])}"
+        )
+
+    print("---------------------------\n")
+
+    return result
+
+        
