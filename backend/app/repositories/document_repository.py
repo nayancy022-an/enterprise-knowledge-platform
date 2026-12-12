@@ -2,10 +2,17 @@
 from app.models.document_chunk import DocumentChunk
 
 
+
 def save_chunks(db, filename: str, chunks: list):
-    """Save document chunks into the database."""
+    """Replace existing document chunks and save the new chunks."""
 
     try:
+        # Step 1: Remove previous chunks of this document
+        db.query(DocumentChunk).filter(
+            DocumentChunk.document_name == filename
+        ).delete(synchronize_session=False)
+
+        # Step 2: Insert newly generated chunks
         for chunk in chunks:
             db_chunk = DocumentChunk(
                 document_name=filename,
@@ -17,6 +24,7 @@ def save_chunks(db, filename: str, chunks: list):
 
             db.add(db_chunk)
 
+        # Step 3: Commit deletion and insertion together
         db.commit()
 
         return len(chunks)
@@ -24,6 +32,7 @@ def save_chunks(db, filename: str, chunks: list):
     except Exception:
         db.rollback()
         raise
+
 
 
 def find_similar_chunks(db, query_embedding: list, top_k: int = 3):
