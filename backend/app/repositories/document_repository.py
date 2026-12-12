@@ -35,14 +35,18 @@ def save_chunks(db, filename: str, chunks: list):
 
 
 
+
 def find_similar_chunks(db, query_embedding: list, top_k: int = 3):
-    """Fetch the most similar document chunks."""
+    """Fetch similar document chunks with cosine similarity scores."""
+
+    distance = DocumentChunk.embedding.cosine_distance(query_embedding)
 
     return (
-        db.query(DocumentChunk)
-        .order_by(
-            DocumentChunk.embedding.cosine_distance(query_embedding)
+        db.query(
+            DocumentChunk,
+            (1 - distance).label("similarity_score")
         )
+        .order_by(distance)
         .limit(top_k)
         .all()
     )

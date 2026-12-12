@@ -3,6 +3,10 @@ from app.services.search_service import search_similar_chunks
 from app.services.llm_service import generate_response
 
 
+# Initial relevance threshold
+SIMILARITY_THRESHOLD = 0.60
+
+
 async def generate_rag_answer(
     question: str,
     top_k: int = 3
@@ -13,28 +17,43 @@ async def generate_rag_answer(
     if top_k <= 0:
         raise ValueError("top_k must be greater than zero.")
 
-    # Step 1: Retrieve relevant document chunks
+    # Step 1: Retrieve document chunks with similarity scores
     retrieved_chunks = await search_similar_chunks(
         query=question,
         top_k=top_k
     )
 
-    # Step 2: Handle case when no relevant chunks are found
+    # Step 2: Define fallback response
     fallback_message = (
         "I could not find this information in the uploaded documents."
     )
 
-    if not retrieved_chunks:
+    # Step 3: Filter chunks using similarity threshold
+    relevant_chunks = [
+        chunk
+        for chunk in retrieved_chunks
+        if chunk["similarity_score"] >= SIMILARITY_THRESHOLD
+    ]
+
+    print("\n--- RELEVANCE FILTERING ---")
+    print(f"Similarity threshold: {SIMILARITY_THRESHOLD}")
+    print(f"Retrieved chunks: {len(retrieved_chunks)}")
+    print(f"Relevant chunks: {len(relevant_chunks)}")
+    print(f"Filtered out: {len(retrieved_chunks) - len(relevant_chunks)}")
+    print("---------------------------\n")
+
+    # Step 4: Return fallback if no relevant chunks remain
+    if not relevant_chunks:
         return {
             "answer": fallback_message,
             "sources": []
         }
 
-    # Step 3: Prepare context and source references
+    # Step 5: Prepare context and source references
     context_parts = []
     sources = []
 
-    for index, chunk in enumerate(retrieved_chunks, start=1):
+    for index, chunk in enumerate(relevant_chunks, start=1):
         source_label = f"Source {index}"
 
         context_parts.append(
@@ -53,7 +72,7 @@ async def generate_rag_answer(
 
     context = "\n\n".join(context_parts)
 
-    # Step 4: Build RAG prompt
+    # Step 6: Build RAG prompt
     prompt = f"""
 You are a document-grounded enterprise knowledge assistant.
 
@@ -97,12 +116,6 @@ OUTPUT FORMAT:
 - Do not output JSON.
 - Use normal Markdown formatting.
 
-EXAMPLE FORMAT:
-
-### Classification
-- Passive RFID tags do not contain an internal power source. [Source 1]
-- Active RFID tags use their own battery. [Source 2]
-
 Retrieved Document Context:
 <context>
 {context}
@@ -114,17 +127,17 @@ User Question:
 Answer:
 """
 
-    # Step 5: Generate answer using local LLM
+    # Step 7: Generate answer using local LLM
     answer = await generate_response(prompt)
 
-    # Step 6: Handle fallback response
+    # Step 8: Handle fallback response
     if answer.strip() == fallback_message:
         return {
             "answer": fallback_message,
             "sources": []
         }
 
-    # Step 7: Return answer and source references
+    # Step 9: Return answer and relevant source references
     return {
         "answer": answer,
         "sources": sources
