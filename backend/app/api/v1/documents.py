@@ -9,32 +9,32 @@ from fastapi import (
 )
 
 from app.schemas.documents import SearchRequest
+
 from app.services.document_service import (
     extract_text_from_pdf,
     create_chunks
 )
+
 from app.services.storage_service import (
     store_chunks,
     list_documents,
     remove_document
 )
+
 from app.services.search_service import search_similar_chunks
 
 from app.api.dependencies import get_current_user
 from app.models.user import User
 
 
-router = APIRouter(
-    prefix="/documents",
-    tags=["Documents"]
-)
+router = APIRouter(prefix="/documents", tags=["Documents"])
 
 
-# 1. Upload PDF document
 @router.post("/upload")
 async def upload_document(
     file: UploadFile = File(...),
-    max_pages: int = Query(default=1, gt=0)
+    max_pages: int = Query(default=1, gt=0),
+    current_user: User = Depends(get_current_user)
 ):
     filename = file.filename or ""
 
@@ -60,7 +60,11 @@ async def upload_document(
 
         chunks = create_chunks(extracted_pages)
 
-        stored_chunks = await store_chunks(filename, chunks)
+        stored_chunks = await store_chunks(
+            filename=filename,
+            user_id=current_user.id,
+            chunks=chunks
+        )
 
         return {
             "filename": filename,
@@ -77,10 +81,11 @@ async def upload_document(
         )
 
 
-# 2. Search documents
 @router.post("/search")
-async def search_documents(request: SearchRequest):
-
+async def search_documents(
+    request: SearchRequest,
+    current_user: User = Depends(get_current_user)
+):
     if not request.query.strip():
         raise HTTPException(
             status_code=400,
@@ -96,6 +101,7 @@ async def search_documents(request: SearchRequest):
     try:
         results = await search_similar_chunks(
             query=request.query,
+            user_id=current_user.id,
             top_k=request.top_k
         )
 
@@ -112,14 +118,14 @@ async def search_documents(request: SearchRequest):
         )
 
 
-# 3. Get all uploaded documents (Protected)
 @router.get("/")
 def get_documents(
     current_user: User = Depends(get_current_user)
 ):
-
     try:
-        documents = list_documents()
+        documents = list_documents(
+            user_id=current_user.id
+        )
 
         return {
             "total_documents": len(documents),
@@ -133,15 +139,16 @@ def get_documents(
         )
 
 
-# 4. Delete a document (Protected)
 @router.delete("/{filename}")
 def delete_uploaded_document(
     filename: str,
     current_user: User = Depends(get_current_user)
 ):
-
     try:
-        deleted_count = remove_document(filename)
+        deleted_count = remove_document(
+            filename=filename,
+            user_id=current_user.id
+        )
 
         if deleted_count == 0:
             raise HTTPException(

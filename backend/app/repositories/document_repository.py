@@ -1,21 +1,21 @@
 
-from app.models.document_chunk import DocumentChunk
 from sqlalchemy import func
 
+from app.models.document_chunk import DocumentChunk
 
 
-def save_chunks(db, filename: str, chunks: list):
-    """Replace existing document chunks and save the new chunks."""
+def save_chunks(db, filename: str, user_id: int, chunks: list):
+    """Replace an existing document belonging to the same user."""
 
     try:
-        # Step 1: Remove previous chunks of this document
         db.query(DocumentChunk).filter(
-            DocumentChunk.document_name == filename
+            DocumentChunk.document_name == filename,
+            DocumentChunk.user_id == user_id
         ).delete(synchronize_session=False)
 
-        # Step 2: Insert newly generated chunks
         for chunk in chunks:
             db_chunk = DocumentChunk(
+                user_id=user_id,
                 document_name=filename,
                 page_number=chunk["page_number"],
                 chunk_index=chunk["chunk_index"],
@@ -25,9 +25,7 @@ def save_chunks(db, filename: str, chunks: list):
 
             db.add(db_chunk)
 
-        # Step 3: Commit deletion and insertion together
         db.commit()
-
         return len(chunks)
 
     except Exception:
@@ -35,10 +33,13 @@ def save_chunks(db, filename: str, chunks: list):
         raise
 
 
-
-
-def find_similar_chunks(db, query_embedding: list, top_k: int = 3):
-    """Fetch similar document chunks with cosine similarity scores."""
+def find_similar_chunks(
+    db,
+    query_embedding: list,
+    user_id: int,
+    top_k: int = 3
+):
+    """Find similar chunks only from the specified user's documents."""
 
     distance = DocumentChunk.embedding.cosine_distance(query_embedding)
 
@@ -47,39 +48,42 @@ def find_similar_chunks(db, query_embedding: list, top_k: int = 3):
             DocumentChunk,
             (1 - distance).label("similarity_score")
         )
+        .filter(DocumentChunk.user_id == user_id)
         .order_by(distance)
         .limit(top_k)
         .all()
     )
 
-def get_all_documents(db):
-    """Return all uploaded documents with their chunk counts."""
+
+def get_all_documents(db, user_id: int):
+    """Return documents belonging only to the specified user."""
 
     return (
         db.query(
             DocumentChunk.document_name,
             func.count(DocumentChunk.id).label("total_chunks")
         )
+        .filter(DocumentChunk.user_id == user_id)
         .group_by(DocumentChunk.document_name)
         .order_by(DocumentChunk.document_name)
         .all()
     )
 
 
-def delete_document(db, filename: str):
-    """Delete all chunks belonging to a document."""
+def delete_document(db, filename: str, user_id: int):
+    """Delete a document only if it belongs to the specified user."""
 
     try:
         deleted_count = (
             db.query(DocumentChunk)
             .filter(
-                DocumentChunk.document_name == filename
+                DocumentChunk.document_name == filename,
+                DocumentChunk.user_id == user_id
             )
             .delete(synchronize_session=False)
         )
 
         db.commit()
-
         return deleted_count
 
     except Exception:

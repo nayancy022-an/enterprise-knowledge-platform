@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+
+from fastapi import APIRouter, Depends
 
 from app.core.config import settings
 from app.schemas.chat import (
@@ -10,20 +11,19 @@ from app.schemas.chat import (
 from app.services.llm_service import generate_response
 from app.services.rag_service import generate_rag_answer
 
+from app.api.dependencies import get_current_user
+from app.models.user import User
 
-router = APIRouter(
-    tags=["Chat"]
-)
+
+router = APIRouter(tags=["Chat"])
 
 
 @router.post(
     "/ai-test",
     response_model=ChatResponse,
-    summary="Test local AI model",
-    description="Send a prompt to the locally running Ollama model."
+    summary="Test local AI model"
 )
 async def ai_test(request: ChatRequest):
-
     answer = await generate_response(request.prompt)
 
     return {
@@ -32,16 +32,19 @@ async def ai_test(request: ChatRequest):
         "model": settings.ollama_model
     }
 
+
 @router.post(
     "/rag-chat",
     response_model=RAGChatResponse,
-    summary="Ask questions about uploaded documents",
-    description="Generate answers using retrieved document context and local LLM."
+    summary="Chat with your uploaded documents"
 )
-async def rag_chat(request: RAGChatRequest):
-
+async def rag_chat(
+    request: RAGChatRequest,
+    current_user: User = Depends(get_current_user)
+):
     result = await generate_rag_answer(
         question=request.question,
+        user_id=current_user.id,
         top_k=request.top_k
     )
 

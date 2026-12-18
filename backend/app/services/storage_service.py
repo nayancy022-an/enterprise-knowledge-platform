@@ -1,6 +1,7 @@
 
 from app.db.database import SessionLocal
 from app.services.embedding_service import generate_embedding
+
 from app.repositories.document_repository import (
     save_chunks,
     get_all_documents,
@@ -8,13 +9,17 @@ from app.repositories.document_repository import (
 )
 
 
-async def store_chunks(filename: str, chunks: list):
+async def store_chunks(
+    filename: str,
+    user_id: int,
+    chunks: list
+):
     db = SessionLocal()
 
     try:
         prepared_chunks = []
 
-        # Step 1: Generate embeddings for all chunks
+        # Step 1: Generate embeddings
         for chunk in chunks:
             embedding = await generate_embedding(chunk["text"])
 
@@ -23,10 +28,11 @@ async def store_chunks(filename: str, chunks: list):
                 "embedding": embedding
             })
 
-        # Step 2: Save chunks using repository
+        # Step 2: Save chunks with ownership
         stored_count = save_chunks(
             db=db,
             filename=filename,
+            user_id=user_id,
             chunks=prepared_chunks
         )
 
@@ -36,13 +42,16 @@ async def store_chunks(filename: str, chunks: list):
         db.close()
 
 
-def list_documents():
-    """Return all uploaded documents with their chunk counts."""
+def list_documents(user_id: int):
+    """Return documents belonging to the specified user."""
 
     db = SessionLocal()
 
     try:
-        documents = get_all_documents(db)
+        documents = get_all_documents(
+            db=db,
+            user_id=user_id
+        )
 
         return [
             {
@@ -56,15 +65,16 @@ def list_documents():
         db.close()
 
 
-def remove_document(filename: str):
-    """Delete a document and all its stored chunks."""
+def remove_document(filename: str, user_id: int):
+    """Delete only the specified user's document."""
 
     db = SessionLocal()
 
     try:
         deleted_count = delete_document(
             db=db,
-            filename=filename
+            filename=filename,
+            user_id=user_id
         )
 
         return deleted_count

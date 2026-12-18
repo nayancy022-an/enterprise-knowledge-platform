@@ -6,18 +6,20 @@ from app.repositories.document_repository import find_similar_chunks
 
 async def search_similar_chunks(
     query: str,
+    user_id: int,
     top_k: int = 3
 ):
     db = SessionLocal()
 
     try:
-        # Step 1: Generate embedding for user query
+        # Step 1: Generate query embedding
         query_embedding = await generate_embedding(query)
 
-        # Step 2: Fetch similar chunks with similarity scores
+        # Step 2: Search only within the user's documents
         results = find_similar_chunks(
             db=db,
             query_embedding=query_embedding,
+            user_id=user_id,
             top_k=top_k
         )
 
@@ -33,7 +35,7 @@ async def search_similar_chunks(
                 "similarity_score": float(similarity_score)
             })
 
-        # Step 4: Print similarity scores for debugging
+        # Step 4: Debug retrieval scores
         print("\n--- RETRIEVAL SIMILARITY SCORES ---")
 
         for chunk in matched_chunks:

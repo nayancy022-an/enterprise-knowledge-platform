@@ -28,7 +28,7 @@ def override_current_user():
 
 
 def test_list_documents_success(monkeypatch):
-    """Test retrieving all uploaded documents."""
+    """Test retrieving only the current user's documents."""
 
     mock_documents = [
         {
@@ -37,10 +37,14 @@ def test_list_documents_success(monkeypatch):
         }
     ]
 
+    def mock_list_documents(user_id):
+        assert user_id == 1
+        return mock_documents
+
     monkeypatch.setattr(
         documents_api,
         "list_documents",
-        lambda: mock_documents
+        mock_list_documents
     )
 
     response = client.get("/documents/")
@@ -50,13 +54,56 @@ def test_list_documents_success(monkeypatch):
     assert response.json()["documents"] == mock_documents
 
 
+def test_search_documents_success(monkeypatch):
+    """Test searching within the current user's documents."""
+
+    mock_results = [
+        {
+            "document_name": "Iot_notes2.pdf",
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "RFID is a wireless communication technology.",
+            "similarity_score": 0.85
+        }
+    ]
+
+    async def mock_search(query, user_id, top_k):
+        assert user_id == 1
+        assert query == "What is RFID?"
+        assert top_k == 3
+        return mock_results
+
+    monkeypatch.setattr(
+        documents_api,
+        "search_similar_chunks",
+        mock_search
+    )
+
+    response = client.post(
+        "/documents/search",
+        json={
+            "query": "What is RFID?",
+            "top_k": 3
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total_results"] == 1
+    assert response.json()["results"] == mock_results
+
+
 def test_delete_document_success(monkeypatch):
-    """Test successful document deletion."""
+    """Test deleting a document owned by the current user."""
+
+    def mock_remove_document(filename, user_id):
+        assert filename == "Resume_SDE.pdf"
+        assert user_id == 1
+        return 4
 
     monkeypatch.setattr(
         documents_api,
         "remove_document",
-        lambda filename: 4
+        mock_remove_document
     )
 
     response = client.delete("/documents/Resume_SDE.pdf")
@@ -69,10 +116,14 @@ def test_delete_document_success(monkeypatch):
 def test_delete_document_not_found(monkeypatch):
     """Test deleting a document that does not exist."""
 
+    def mock_remove_document(filename, user_id):
+        assert user_id == 1
+        return 0
+
     monkeypatch.setattr(
         documents_api,
         "remove_document",
-        lambda filename: 0
+        mock_remove_document
     )
 
     response = client.delete("/documents/Unknown.pdf")
