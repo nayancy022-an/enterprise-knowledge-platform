@@ -26,3 +26,11 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Build and cache
+*.log
+.vite/
