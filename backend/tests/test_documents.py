@@ -1,11 +1,30 @@
 
+import pytest
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.api.dependencies import get_current_user
 import app.api.v1.documents as documents_api
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def override_current_user():
+    """Provide a mock authenticated user for document API tests."""
+
+    mock_user = SimpleNamespace(
+        id=1,
+        email="testuser@example.com"
+    )
+
+    app.dependency_overrides[get_current_user] = lambda: mock_user
+
+    yield
+
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 def test_list_documents_success(monkeypatch):

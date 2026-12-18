@@ -1,5 +1,12 @@
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query
+from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    HTTPException,
+    Query,
+    Depends
+)
 
 from app.schemas.documents import SearchRequest
 from app.services.document_service import (
@@ -12,6 +19,9 @@ from app.services.storage_service import (
     remove_document
 )
 from app.services.search_service import search_similar_chunks
+
+from app.api.dependencies import get_current_user
+from app.models.user import User
 
 
 router = APIRouter(
@@ -102,9 +112,11 @@ async def search_documents(request: SearchRequest):
         )
 
 
-# 3. Get all uploaded documents
+# 3. Get all uploaded documents (Protected)
 @router.get("/")
-def get_documents():
+def get_documents(
+    current_user: User = Depends(get_current_user)
+):
 
     try:
         documents = list_documents()
@@ -121,9 +133,12 @@ def get_documents():
         )
 
 
-# 4. Delete a document
+# 4. Delete a document (Protected)
 @router.delete("/{filename}")
-def delete_uploaded_document(filename: str):
+def delete_uploaded_document(
+    filename: str,
+    current_user: User = Depends(get_current_user)
+):
 
     try:
         deleted_count = remove_document(filename)

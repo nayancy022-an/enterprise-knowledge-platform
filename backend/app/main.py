@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.api.v1 import documents, chat
+from app.api.v1 import auth
 
 
 app = FastAPI(
@@ -14,6 +15,7 @@ app = FastAPI(
 # Register API routers
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.include_router(auth.router)
 
 
 @app.get("/", tags=["General"])
