@@ -1,5 +1,6 @@
 
 from app.models.document_chunk import DocumentChunk
+from sqlalchemy import func
 
 
 
@@ -50,3 +51,37 @@ def find_similar_chunks(db, query_embedding: list, top_k: int = 3):
         .limit(top_k)
         .all()
     )
+
+def get_all_documents(db):
+    """Return all uploaded documents with their chunk counts."""
+
+    return (
+        db.query(
+            DocumentChunk.document_name,
+            func.count(DocumentChunk.id).label("total_chunks")
+        )
+        .group_by(DocumentChunk.document_name)
+        .order_by(DocumentChunk.document_name)
+        .all()
+    )
+
+
+def delete_document(db, filename: str):
+    """Delete all chunks belonging to a document."""
+
+    try:
+        deleted_count = (
+            db.query(DocumentChunk)
+            .filter(
+                DocumentChunk.document_name == filename
+            )
+            .delete(synchronize_session=False)
+        )
+
+        db.commit()
+
+        return deleted_count
+
+    except Exception:
+        db.rollback()
+        raise
