@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 import {
   UploadCloud,
@@ -12,7 +11,6 @@ import {
 
 import api from '../api/axios'
 import Navbar from '../components/Navbar'
-
 import { useAuth } from '../context/useAuth'
 
 function Dashboard() {
@@ -26,6 +24,7 @@ function Dashboard() {
   const [chatLoading, setChatLoading] = useState(false)
   const [messages, setMessages] = useState([])
   const [error, setError] = useState('')
+
   const fileInputRef = useRef(null)
 
   const fetchDocuments = async () => {
@@ -70,8 +69,9 @@ function Dashboard() {
         '/documents/upload',
         formData,
         {
-          params: { max_pages: 1 },
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
         }
       )
 
@@ -81,7 +81,7 @@ function Dashboard() {
         ...previous,
         {
           role: 'assistant',
-          answer: `${response.data.filename} uploaded successfully. ${response.data.stored_chunks} chunks stored.`,
+          answer: `${response.data.filename} uploaded successfully. ${response.data.processed_pages} pages processed and ${response.data.stored_chunks} chunks stored.`,
           sources: [],
         },
       ])
@@ -106,7 +106,9 @@ function Dashboard() {
     setError('')
 
     try {
-      await api.delete(`/documents/${encodeURIComponent(filename)}`)
+      await api.delete(
+        `/documents/${encodeURIComponent(filename)}`
+      )
       await fetchDocuments()
     } catch (err) {
       setError(
@@ -126,7 +128,11 @@ function Dashboard() {
 
     setMessages((previous) => [
       ...previous,
-      { role: 'user', answer: userQuestion, sources: [] },
+      {
+        role: 'user',
+        answer: userQuestion,
+        sources: [],
+      },
     ])
 
     setQuestion('')
@@ -174,7 +180,9 @@ function Dashboard() {
       <main className="dashboard-main">
         <header className="topbar">
           <div>
-            <span className="topbar-label">WORKSPACE / OVERVIEW</span>
+            <span className="topbar-label">
+              WORKSPACE / OVERVIEW
+            </span>
             <h2>Dashboard</h2>
           </div>
 
@@ -188,7 +196,9 @@ function Dashboard() {
 
         <section className="welcome-section">
           <div>
-            <span className="welcome-label">YOUR KNOWLEDGE WORKSPACE</span>
+            <span className="welcome-label">
+              YOUR KNOWLEDGE WORKSPACE
+            </span>
             <h1>Welcome back!</h1>
             <p>
               Everything you need to manage and explore your knowledge.
@@ -204,13 +214,17 @@ function Dashboard() {
 
         <section className="stats-grid">
           <div className="stat-card">
-            <div className="stat-icon blue"><FileText size={21} /></div>
+            <div className="stat-icon blue">
+              <FileText size={21} />
+            </div>
             <span>Total Documents</span>
             <h2>{loading ? '...' : documents.length}</h2>
           </div>
 
           <div className="stat-card">
-            <div className="stat-icon purple"><Bot size={21} /></div>
+            <div className="stat-icon purple">
+              <Bot size={21} />
+            </div>
             <span>Knowledge Chunks</span>
             <h2>{loading ? '...' : totalChunks}</h2>
           </div>
@@ -232,7 +246,12 @@ function Dashboard() {
                   <UploadCloud size={30} />
                 </div>
 
-                <h4>{uploading ? 'Uploading document...' : 'Drop your PDF here'}</h4>
+                <h4>
+                  {uploading
+                    ? 'Uploading document...'
+                    : 'Drop your PDF here'}
+                </h4>
+
                 <p>or browse files from your computer</p>
 
                 <button
@@ -245,6 +264,7 @@ function Dashboard() {
                   ) : (
                     <UploadCloud size={17} />
                   )}
+
                   {uploading ? 'Processing...' : 'Choose PDF'}
                 </button>
 
@@ -257,7 +277,7 @@ function Dashboard() {
                 />
 
                 <span className="upload-note">
-                  PDF files only · Current default: first page
+                  PDF files only · All pages processed by default
                 </span>
               </div>
             </section>
@@ -280,7 +300,9 @@ function Dashboard() {
               </div>
 
               {loading ? (
-                <p className="empty-state">Loading documents...</p>
+                <p className="empty-state">
+                  Loading documents...
+                </p>
               ) : documents.length === 0 ? (
                 <div className="empty-state">
                   <FileText size={30} />
@@ -290,24 +312,36 @@ function Dashboard() {
               ) : (
                 <div className="document-list">
                   {documents.map((document) => (
-                    <div className="document-row" key={document.filename}>
+                    <div
+                      className="document-row"
+                      key={document.filename}
+                    >
                       <div className="document-file-icon">
                         <FileText size={21} />
                       </div>
 
                       <div className="document-info">
                         <strong>{document.filename}</strong>
-                        <span>{document.total_chunks} chunks</span>
+                        <span>
+                          {document.total_chunks} chunks
+                        </span>
                       </div>
 
                       <button
                         className="delete-button"
                         title="Delete document"
-                        disabled={deletingFile === document.filename}
-                        onClick={() => handleDelete(document.filename)}
+                        disabled={
+                          deletingFile === document.filename
+                        }
+                        onClick={() =>
+                          handleDelete(document.filename)
+                        }
                       >
                         {deletingFile === document.filename ? (
-                          <LoaderCircle className="spin" size={17} />
+                          <LoaderCircle
+                            className="spin"
+                            size={17}
+                          />
                         ) : (
                           <Trash2 size={17} />
                         )}
@@ -321,18 +355,27 @@ function Dashboard() {
 
           <section className="content-card assistant-card">
             <div className="assistant-heading">
-              <div className="assistant-icon"><Bot size={23} /></div>
+              <div className="assistant-icon">
+                <Bot size={23} />
+              </div>
+
               <div>
                 <h3>AI Assistant</h3>
-                <span>Ask questions from your documents</span>
+                <span>
+                  Ask questions from your documents
+                </span>
               </div>
             </div>
 
             <div className="chat-messages">
               {messages.length === 0 ? (
                 <div className="chat-welcome">
-                  <div className="chat-bot-icon"><Bot size={29} /></div>
+                  <div className="chat-bot-icon">
+                    <Bot size={29} />
+                  </div>
+
                   <h4>How can I help you?</h4>
+
                   <p>
                     Ask anything about your uploaded documents.
                     I'll find relevant information and show its sources.
@@ -352,14 +395,20 @@ function Dashboard() {
                       <div className="source-list">
                         <strong>Sources</strong>
 
-                        {message.sources.map((source, sourceIndex) => (
-                          <div className="source-item" key={sourceIndex}>
-                            <FileText size={14} />
-                            <span>
-                              {source.document_name} · Page {source.page_number} · {source.source}
-                            </span>
-                          </div>
-                        ))}
+                        {message.sources.map(
+                          (source, sourceIndex) => (
+                            <div
+                              className="source-item"
+                              key={sourceIndex}
+                            >
+                              <FileText size={14} />
+                              <span>
+                                {source.document_name} · Page{' '}
+                                {source.page_number} · {source.source}
+                              </span>
+                            </div>
+                          )
+                        )}
                       </div>
                     )}
                   </div>
@@ -374,12 +423,17 @@ function Dashboard() {
               )}
             </div>
 
-            <form className="chat-input-area" onSubmit={handleAskAI}>
+            <form
+              className="chat-input-area"
+              onSubmit={handleAskAI}
+            >
               <input
                 type="text"
                 placeholder="Ask a question..."
                 value={question}
-                onChange={(event) => setQuestion(event.target.value)}
+                onChange={(event) =>
+                  setQuestion(event.target.value)
+                }
                 disabled={chatLoading}
               />
 
