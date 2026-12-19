@@ -33,7 +33,7 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 @router.post("/upload")
 async def upload_document(
     file: UploadFile = File(...),
-    max_pages: int = Query(default=1, gt=0),
+    max_pages: int | None = Query(default=None, gt=0),
     current_user: User = Depends(get_current_user)
 ):
     filename = file.filename or ""
