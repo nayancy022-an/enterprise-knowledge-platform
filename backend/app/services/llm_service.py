@@ -1,6 +1,8 @@
 
+import asyncio
 import httpx
 from google import genai
+from google.genai.errors import ServerError
 
 from app.core.config import settings
 
@@ -18,15 +20,32 @@ async def generate_response(prompt: str) -> str:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model=settings.gemini_model,
-                contents=prompt
-            )
+            for attempt in range(3):
+                try:
+                    response = await client.aio.models.generate_content(
+                        model=settings.gemini_model,
+                        contents=prompt
+                    )
 
-            if not response.text:
-                raise ValueError("Gemini returned an empty response.")
+                    if not response.text:
+                        raise ValueError(
+                            "Gemini returned an empty response."
+                        )
 
-            return response.text
+                    return response.text
+
+                except ServerError as exc:
+                    if exc.code != 503 or attempt == 2:
+                        raise
+
+                    wait_time = 2 ** (attempt + 1)
+
+                    print(
+                        f"Gemini temporarily unavailable. "
+                        f"Retrying in {wait_time} seconds..."
+                    )
+
+                    await asyncio.sleep(wait_time)
 
         finally:
             await client.aio.aclose()
