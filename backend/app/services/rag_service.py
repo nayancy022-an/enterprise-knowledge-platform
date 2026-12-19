@@ -152,8 +152,17 @@ User Question:
 Answer:
 """
 
-    # Step 5: Generate answer using local LLM
+    # Step 5: Generate answer using LLM
     answer = await generate_response(prompt)
+
+    # Temporary diagnostic logs
+    print("\n--- RAW LLM ANSWER ---")
+    print(repr(answer))
+    print("----------------------\n")
+
+    print("--- AVAILABLE SOURCE LABELS ---")
+    print([source["source"] for source in sources])
+    print("-------------------------------\n")
 
     # Step 6: Validate citations
     result = validate_citations(answer, sources)
