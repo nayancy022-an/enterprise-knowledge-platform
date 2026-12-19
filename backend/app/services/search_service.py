@@ -13,7 +13,10 @@ async def search_similar_chunks(
 
     try:
         # Step 1: Generate query embedding
-        query_embedding = await generate_embedding(query)
+        query_embedding = await generate_embedding(
+    query,
+    task_type="RETRIEVAL_QUERY"
+)
 
         # Step 2: Search only within the user's documents
         results = find_similar_chunks(

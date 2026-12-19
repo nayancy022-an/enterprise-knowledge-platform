@@ -34,3 +34,5 @@ frontend/dist/
 # Build and cache
 *.log
 .vite/
+
+backend/installed-packages.txt

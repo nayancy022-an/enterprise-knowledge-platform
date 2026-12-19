@@ -3,9 +3,15 @@ from io import BytesIO
 import pytesseract
 import pypdfium2 as pdfium
 import re
+import os
 
 # Tesseract executable ka exact Windows path
-pytesseract.pytesseract.tesseract_cmd = r"C:\Users\nayancy\tesseract.exe"
+# Windows: use configured Tesseract path.
+# Linux (Render): use system-installed Tesseract.
+if os.name == "nt":
+    pytesseract.pytesseract.tesseract_cmd = (
+        r"C:\Users\nayancy\tesseract.exe"
+    )
 
 
 def extract_text_from_pdf(file_content: bytes, max_pages: int | None = None):
